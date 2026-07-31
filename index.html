@@ -407,7 +407,26 @@ function touchDay(){
 
 /* ---------------- HELPERS ---------------- */
 const $ = id => document.getElementById(id);
-const norm = s => s.toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+/* Распознаватель сворачивает числа: "thirty three dollars" → "$33".
+   Разворачиваем обратно в слова, чтобы сравнение было честным. */
+const _ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten',
+ 'eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const _TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function numWords(n){
+  n=Math.floor(Math.abs(n));
+  if(n<20) return _ONES[n];
+  if(n<100) return _TENS[Math.floor(n/10)]+(n%10?' '+_ONES[n%10]:'');
+  if(n<1000) return _ONES[Math.floor(n/100)]+' hundred'+(n%100?' '+numWords(n%100):'');
+  return String(n);
+}
+function expandNums(s){
+  return s
+    .replace(/\$\s?(\d+)/g, (m,d)=>numWords(+d)+' dollars')
+    .replace(/(\d+)%/g, (m,d)=>numWords(+d)+' percent')
+    .replace(/(\d+)(st|nd|rd|th)\b/gi, (m,d)=>numWords(+d))
+    .replace(/\d+/g, m=>numWords(+m));
+}
+const norm = s => expandNums(s.toLowerCase()).replace(/[’']/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2600); }
 function lvl(xp){ return Math.floor(Math.sqrt(xp/50))+1; }
 
